@@ -32,7 +32,7 @@ Can cai dat:
 Mac dinh backend dung SQL Server:
 
 ```text
-Server=localhost\MSSQLSERVER01
+Server=Capta1nSon
 Database=ERMSystemHospitalDb
 Windows Authentication
 ```
@@ -52,7 +52,7 @@ $env:ConnectionStrings__HospitalConnection="Server=.;Database=ERMSystemHospitalD
 ## Clone project
 
 ```powershell
-git clone https://github.com/vietha37/ERMSystem_CleanAchitecture.git
+git clone https://github.com/VietSon22/DATN.git
 cd ERMSystem_CleanAchitecture
 ```
 
@@ -76,7 +76,7 @@ Script nay se:
 Neu chi muon seed nhe hon:
 
 ```powershell
-.\Infrastructure\database\bootstrap_erm_private_hospital.ps1 -ServerInstance "localhost\MSSQLSERVER01"
+.\Infrastructure\database\bootstrap_erm_private_hospital.ps1 -ServerInstance "Capta1nSon"
 ```
 
 ## Chay backend
