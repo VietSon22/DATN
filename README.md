@@ -46,7 +46,7 @@ BackE/ERMSystem.API/appsettings.json
 hoac dung bien moi truong:
 
 ```powershell
-$env:ConnectionStrings__HospitalConnection="Server=.;Database=ERMSystemHospitalDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True;Encrypt=False"
+$env:ConnectionStrings__HospitalConnection="Server=Capta1nSon;Database=ERMSystemHospitalDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True;Encrypt=False"
 ```
 
 ## Clone project
@@ -63,7 +63,7 @@ Neu ban dang dung remote cu, GitHub co the thong bao repo da chuyen sang URL moi
 Chay PowerShell tai thu muc goc project:
 
 ```powershell
-.\Infrastructure\database\bootstrap_full_test_dataset.ps1 -ServerInstance "localhost\MSSQLSERVER01"
+.\Infrastructure\database\bootstrap_full_test_dataset.ps1 -ServerInstance "Capta1nSon"
 ```
 
 Script nay se:
