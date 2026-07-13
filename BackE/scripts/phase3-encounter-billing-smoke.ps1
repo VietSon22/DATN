@@ -1,14 +1,19 @@
 $ErrorActionPreference = "Stop"
 
-$env:USERPROFILE = "D:\ERMSystem\.localuser"
-$env:APPDATA = "D:\ERMSystem\.localuser\AppData\Roaming"
-$env:DOTNET_CLI_HOME = "D:\ERMSystem\.dotnet-home"
+$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+if (!$scriptDir) { $scriptDir = $PSScriptRoot }
+$backEDir = (Resolve-Path "$scriptDir\..").Path
+$repoDir = (Resolve-Path "$scriptDir\..\..").Path
+
+$env:USERPROFILE = "$repoDir\.localuser"
+$env:APPDATA = "$repoDir\.localuser\AppData\Roaming"
+$env:DOTNET_CLI_HOME = "$repoDir\.dotnet-home"
 $env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = "0"
 $env:DOTNET_SKIP_FIRST_TIME_EXPERIENCE = "1"
 
 Add-Type -AssemblyName System.Net.Http
 
-$apiProj = "D:\ERMSystem\BackE\ERMSystem.API\ERMSystem.API.csproj"
+$apiProj = "$backEDir\ERMSystem.API\ERMSystem.API.csproj"
 $baseUrl = "http://localhost:5219"
 
 function Get-CandidateScheduleSlots {
@@ -71,7 +76,7 @@ $startInfo = New-Object System.Diagnostics.ProcessStartInfo
 $startInfo.FileName = "dotnet"
 $startInfo.Arguments = "run --no-build --project `"$apiProj`" --urls `"$baseUrl`""
 $startInfo.UseShellExecute = $false
-$startInfo.WorkingDirectory = "D:\ERMSystem\BackE"
+$startInfo.WorkingDirectory = $backEDir
 
 $process = New-Object System.Diagnostics.Process
 $process.StartInfo = $startInfo

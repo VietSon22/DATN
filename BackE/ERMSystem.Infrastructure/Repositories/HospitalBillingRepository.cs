@@ -116,7 +116,7 @@ public class HospitalBillingRepository : IHospitalBillingRepository
 
         var labCounts = await _hospitalDbContext.LabOrders
             .AsNoTracking()
-            .Where(x => encounterIds.Contains(x.OrderHeader.EncounterId) && x.OrderStatus == "Completed")
+            .Where(x => encounterIds.Contains(x.OrderHeader.EncounterId) && x.OrderStatus != "Cancelled")
             .GroupBy(x => x.OrderHeader.EncounterId)
             .Select(x => new { EncounterId = x.Key, Count = x.Count() })
             .ToListAsync(ct);
@@ -124,7 +124,7 @@ public class HospitalBillingRepository : IHospitalBillingRepository
 
         var imagingCounts = await _hospitalDbContext.ImagingOrders
             .AsNoTracking()
-            .Where(x => encounterIds.Contains(x.OrderHeader.EncounterId) && x.OrderStatus == "Completed")
+            .Where(x => encounterIds.Contains(x.OrderHeader.EncounterId) && x.OrderStatus != "Cancelled")
             .GroupBy(x => x.OrderHeader.EncounterId)
             .Select(x => new { EncounterId = x.Key, Count = x.Count() })
             .ToListAsync(ct);
@@ -132,7 +132,7 @@ public class HospitalBillingRepository : IHospitalBillingRepository
 
         var prescriptionCounts = await _hospitalDbContext.PrescriptionItems
             .AsNoTracking()
-            .Where(x => x.UnitPrice.HasValue && x.UnitPrice > 0 && encounterIds.Contains(x.Prescription.OrderHeader.EncounterId))
+            .Where(x => x.Prescription.Status != "Cancelled" && encounterIds.Contains(x.Prescription.OrderHeader.EncounterId))
             .GroupBy(x => x.Prescription.OrderHeader.EncounterId)
             .Select(x => new { EncounterId = x.Key, Count = x.Count() })
             .ToListAsync(ct);
@@ -201,7 +201,7 @@ public class HospitalBillingRepository : IHospitalBillingRepository
         var labOrders = await _hospitalDbContext.LabOrders
             .AsNoTracking()
             .Include(x => x.LabService)
-            .Where(x => x.OrderHeader.EncounterId == encounterId && x.OrderStatus == "Completed")
+            .Where(x => x.OrderHeader.EncounterId == encounterId && x.OrderStatus != "Cancelled")
             .ToListAsync(ct);
 
         billableLines.AddRange(labOrders.Select(x => new HospitalBillableLineSnapshot
@@ -222,7 +222,7 @@ public class HospitalBillingRepository : IHospitalBillingRepository
         var imagingOrders = await _hospitalDbContext.ImagingOrders
             .AsNoTracking()
             .Include(x => x.ImagingService)
-            .Where(x => x.OrderHeader.EncounterId == encounterId && x.OrderStatus == "Completed")
+            .Where(x => x.OrderHeader.EncounterId == encounterId && x.OrderStatus != "Cancelled")
             .ToListAsync(ct);
 
         billableLines.AddRange(imagingOrders.Select(x => new HospitalBillableLineSnapshot
@@ -245,20 +245,29 @@ public class HospitalBillingRepository : IHospitalBillingRepository
             .Include(x => x.Medicine)
             .Where(x =>
                 x.Prescription.OrderHeader.EncounterId == encounterId &&
-                x.Prescription.Status == "Dispensed" &&
-                x.UnitPrice.HasValue &&
-                x.UnitPrice > 0)
+                x.Prescription.Status != "Cancelled")
             .ToListAsync(ct);
 
-        billableLines.AddRange(prescriptionItems.Select(x => new HospitalBillableLineSnapshot
+        billableLines.AddRange(prescriptionItems.Select(x =>
         {
-            ItemType = "Medication",
-            Description = x.Medicine.Name,
-            Quantity = x.Quantity,
-            UnitPrice = x.UnitPrice ?? 0,
-            LineAmount = x.Quantity * (x.UnitPrice ?? 0),
-            ReferenceType = "PrescriptionItem",
-            ReferenceId = x.Id
+            var service = _hospitalDbContext.ServiceCatalog
+                .AsNoTracking()
+                .Where(s => s.ServiceCode == x.Medicine.DrugCode)
+                .FirstOrDefault();
+
+            var price = x.UnitPrice ?? (service?.UnitPrice ?? 0);
+
+            return new HospitalBillableLineSnapshot
+            {
+                ServiceCatalogId = service?.Id,
+                ItemType = "Medication",
+                Description = x.Medicine.Name,
+                Quantity = x.Quantity,
+                UnitPrice = price,
+                LineAmount = x.Quantity * price,
+                ReferenceType = "PrescriptionItem",
+                ReferenceId = x.Id
+            };
         }));
 
         return new HospitalBillingEncounterSnapshot

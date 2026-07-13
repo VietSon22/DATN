@@ -90,7 +90,9 @@ public class HospitalBillingService : IHospitalBillingService
         var subtotal = encounter.BillableLines.Sum(x => x.LineAmount);
         var discount = Math.Max(0, request.DiscountAmount);
         var insurance = Math.Max(0, request.InsuranceAmount);
-        var total = Math.Max(0, subtotal - discount - insurance);
+        var calculatedTotal = subtotal - discount - insurance;
+        var minAllowedTotal = Math.Min(subtotal, Math.Max(20000m, subtotal * 0.1m));
+        var total = Math.Max(minAllowedTotal, calculatedTotal);
         var nowUtc = DateTime.UtcNow;
         var invoiceId = Guid.NewGuid();
 

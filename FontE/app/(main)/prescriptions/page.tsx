@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -285,6 +285,27 @@ export default function PrescriptionsPage() {
     }
   };
 
+  const handleDispense = async (prescriptionId: string) => {
+    if (!confirm("Bạn có chắc chắn muốn xác nhận cấp thuốc cho đơn này không?")) {
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      await hospitalPrescriptionService.dispense(prescriptionId, {
+        notes: "Đã phát thuốc đầy đủ tại quầy dược lâm sàng.",
+      });
+      toast.success("Cập nhật trạng thái đã cấp thuốc thành công.");
+      setIsDetailModalOpen(false);
+      setSelectedPrescription(null);
+      await fetchData(true);
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, "Không thể xác nhận cấp thuốc."));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <div className="rounded-[2rem] border border-cyan-100 bg-gradient-to-br from-cyan-50 via-white to-sky-50 p-6 shadow-sm">
@@ -475,6 +496,16 @@ export default function PrescriptionsPage() {
                         >
                           Xem
                         </Button>
+                        {prescription.status === "Issued" && role !== "Doctor" && (
+                          <Button
+                            variant="secondary"
+                            className="border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                            onClick={() => void handleDispense(prescription.prescriptionId)}
+                            disabled={isSubmitting}
+                          >
+                            Cấp thuốc
+                          </Button>
+                        )}
                         {role !== "Doctor" && (
                           <Button
                             variant="secondary"
@@ -781,7 +812,17 @@ export default function PrescriptionsPage() {
               </table>
             </div>
 
-            <div className="flex justify-end">
+            <div className="flex justify-end gap-3">
+              {selectedPrescription.status === "Issued" && role !== "Doctor" && (
+                <Button
+                  variant="primary"
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white border-none"
+                  onClick={() => void handleDispense(selectedPrescription.prescriptionId)}
+                  disabled={isSubmitting}
+                >
+                  Cấp thuốc
+                </Button>
+              )}
               <Button
                 variant="secondary"
                 onClick={() => {
